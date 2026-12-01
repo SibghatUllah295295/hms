@@ -1,0 +1,93 @@
+name: React CI/CD - AWS EC2
+
+on:
+    push:
+        branches:
+            - main
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Run tests
+              run: npm run test
+
+    build:
+        needs: test
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Build React application
+              run: npm run build
+
+            - name: Upload build artifact
+              uses: actions/upload-artifact@v4
+              with:
+                  name: react-build
+                  path: build/
+
+    deploy:
+        needs: build
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Download build artifact
+              uses: actions/download-artifact@v4
+              with:
+                  name: react-build
+                  path: build/
+
+            - name: Configure SSH
+              run: |
+                  mkdir -p ~/.ssh
+                  echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2_key
+                  chmod 600 ~/.ssh/ec2_key
+                  ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+
+            - name: Deploy to EC2
+              run: |
+                  rsync -avz --delete \
+                    -e "ssh -i ~/.ssh/ec2_key -o StrictHostKeyChecking=yes" \
+                    build/ \
+                    ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/tmp/react-build/
+
+                  ssh -i ~/.ssh/ec2_key ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+                    sudo rm -rf /var/www/html/*
+                    sudo cp -a /tmp/react-build/. /var/www/html/
+                    sudo chown -R www-data:www-data /var/www/html
+                    sudo nginx -t
+                    sudo systemctl reload nginx
+                    rm -rf /tmp/react-build
+                  EOF
+
+            - name: Deployment complete
+              run: echo "React application successfully deployed to EC2 🚀"
