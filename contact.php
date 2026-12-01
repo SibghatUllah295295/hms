@@ -1,0 +1,4 @@
+<?php $page_title='Contact Us'; require __DIR__ . '/includes/header.php'; ?>
+<section class="page-banner"><div class="container"><span class="eyebrow">GET IN TOUCH</span><h1>We're here to help.</h1><p>Reach our care team for general questions and assistance.</p></div></section>
+<section class="section"><div class="container contact-grid"><div class="contact-card"><div class="service-icon">☎</div><h3>Phone</h3><p>+1 (555) 010-2040</p></div><div class="contact-card"><div class="service-icon">✉</div><h3>Email</h3><p>hello@careplus.example</p></div><div class="contact-card"><div class="service-icon">⌖</div><h3>Location</h3><p>123 Wellness Avenue, Your City</p></div></div><div class="map-placeholder">CarePlus Hospital · Demo location</div></section>
+<?php require __DIR__ . '/includes/footer.php'; ?>
