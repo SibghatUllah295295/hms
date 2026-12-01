@@ -30,7 +30,7 @@ jobs:
                   set -e
                   cd /var/www/html/hms
                   export GIT_TERMINAL_PROMPT=0
-                  timeout 60 git pull origin main
+                  timeout 60 git pull origin  main
                   EOF
 
             - name: Deployment complete
